@@ -1,0 +1,140 @@
+# Teszt config a 8 szobás lakáshoz (a szimulátorral). A lakók rutinjai a
+# routines_large.toml-ban.
+#
+#     előszoba - folyosó - nappali - konyha
+#                  |  |  |
+#              fürdő háló dolgozó
+#                      |
+#                   gardrób
+#
+# ToF-ok: előszoba 0, folyosó 4 (szobánként egy), nappali 1 (konyha felé),
+# konyha 0, fürdő 1, háló 1, dolgozó 1, gardrób 0.
+# crossing_sides = a szobában levő ToF-ok.
+
+[mqtt]
+host = "127.0.0.1"
+port = 1883
+keepalive_s = 60
+base_topic = "lattalak"
+
+[controller]
+database_path = "data/adaptive_lighting_sim.db"
+confirmation_window_s = 2.0
+prelight_ttl_s = 12.0
+lux_deadband = 20.0
+brightness_gain = 0.6
+light_transition_ms = 800
+heartbeat_s = 5.0
+model_save_s = 60.0
+# Tanuló modell.
+half_life_ms = 1_209_600_000  # ~2 hét felezési idő
+confidence_threshold = 0.6
+max_pattern_len = 12
+chain_gap_max_ms = 180_000
+return_bonus = 10.0
+specific_trust_k = 8.0
+weight_min = 0.01
+feedback_decay = 0.5
+# Időzóna (a szimulátor is ezt használja). UTC, hogy minden gépen ugyanaz legyen.
+timezone = "UTC"
+backoff_min_mass = 0.0  # back-off (0 = ki, nem segített)
+entry_feedback_window_s = 30.0  # belépés után eddig negatív a kézi lekapcsolás
+manual_on_hold_s = 600.0  # kézi felkapcsolás ideje üres szobában
+prelight_learned_timing = true  # előrevilágítás a tanult idő alapján
+prelight_lead_s = 3.0
+prelight_max_s = 60.0
+
+[dayparts]
+daypart_drift = 0.0
+weekend_days = [5, 6]
+bands = [
+    { name = "ejjel", start_hour = 0.0 },
+    { name = "reggel", start_hour = 6.0 },
+    { name = "nappal", start_hour = 10.0 },
+    { name = "este", start_hour = 18.0 },
+]
+
+[[rooms]]
+id = "eloszoba"
+name = "Előszoba"
+neighbors = ["folyoso"]
+desired_lux = 180.0
+ambient_lux = 15.0
+led_max_lux = 220.0
+off_delay_s = 8.0
+# 0 ToF
+
+[[rooms]]
+id = "folyoso"
+name = "Folyosó"
+neighbors = ["eloszoba", "nappali", "furdo", "halo", "dolgozo"]
+desired_lux = 150.0
+ambient_lux = 10.0
+led_max_lux = 200.0
+off_delay_s = 8.0
+# 4 ToF, szobánként egy (előszoba felé nincs)
+crossing_sides = { nappali = "nappali", furdo = "furdo", halo = "halo", dolgozo = "dolgozo" }
+
+[[rooms]]
+id = "nappali"
+name = "Nappali"
+neighbors = ["folyoso", "konyha"]
+desired_lux = 200.0
+ambient_lux = 40.0
+led_max_lux = 280.0
+off_delay_s = 12.0
+# 1 ToF, konyha felé
+crossing_sides = { konyha = "konyha" }
+
+[[rooms]]
+id = "konyha"
+name = "Konyha"
+neighbors = ["nappali"]
+desired_lux = 250.0
+ambient_lux = 35.0
+led_max_lux = 300.0
+off_delay_s = 10.0
+# 0 ToF
+
+[[rooms]]
+id = "furdo"
+name = "Fürdő"
+neighbors = ["folyoso"]
+desired_lux = 220.0
+ambient_lux = 8.0
+led_max_lux = 260.0
+off_delay_s = 10.0
+# 1 ToF, folyosó felé
+crossing_sides = { folyoso = "folyoso" }
+
+[[rooms]]
+id = "halo"
+name = "Háló"
+neighbors = ["folyoso", "gardrob"]
+desired_lux = 160.0
+ambient_lux = 12.0
+led_max_lux = 220.0
+off_delay_s = 12.0
+# 1 ToF, folyosó felé (gardrób felé nincs)
+crossing_sides = { folyoso = "folyoso" }
+
+[[rooms]]
+id = "dolgozo"
+name = "Dolgozószoba"
+neighbors = ["folyoso"]
+desired_lux = 300.0
+ambient_lux = 55.0
+led_max_lux = 320.0
+off_delay_s = 15.0
+# 1 ToF, folyosó felé
+crossing_sides = { folyoso = "folyoso" }
+
+[[rooms]]
+id = "gardrob"
+name = "Gardrób"
+neighbors = ["halo"]
+desired_lux = 180.0
+ambient_lux = 6.0
+led_max_lux = 200.0
+off_delay_s = 8.0
+# 0 ToF

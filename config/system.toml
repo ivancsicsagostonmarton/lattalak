@@ -1,0 +1,72 @@
+[mqtt]
+host = "127.0.0.1"
+port = 1883
+keepalive_s = 60
+base_topic = "lattalak"
+
+[controller]
+database_path = "data/adaptive_lighting.db"
+confirmation_window_s = 2.0  # ennyit vár a másik szenzorra
+prelight_ttl_s = 12.0  # előrevilágítás lejár, ha nem jön senki
+lux_deadband = 20.0  # holtsáv a vibrálás ellen
+brightness_gain = 0.6  # simítás
+light_transition_ms = 800  # fade ideje
+heartbeat_s = 5.0  # életjel gyakorisága
+model_save_s = 60.0  # mentés gyakorisága (ha változott)
+# Tanuló modell.
+half_life_ms = 1_209_600_000  # ~2 hét felezési idő
+confidence_threshold = 0.6  # e fölött előrevilágít
+max_pattern_len = 12  # max prefix hossz
+chain_gap_max_ms = 180_000  # e fölött mindig új lánc (180 s)
+return_bonus = 10.0  # max plusz türelmi idő (s), ha visszajöhet
+specific_trust_k = 8.0  # ennyi mintától bízunk a specifikus szintben
+weight_min = 0.01  # ez alatt törölhető
+feedback_decay = 0.5  # negatív feedback szorzója
+# Időzóna (a szimulátor is ezt használja). Windowson a tzdata kell hozzá.
+timezone = "Europe/Budapest"
+backoff_min_mass = 0.0  # back-off (0 = ki, nem segített)
+entry_feedback_window_s = 30.0  # belépés után eddig negatív a kézi lekapcsolás
+manual_on_hold_s = 600.0  # kézi felkapcsolás ideje üres szobában
+prelight_learned_timing = true  # előrevilágítás a tanult idő alapján
+prelight_lead_s = 3.0  # ennyivel az érkezés előtt
+prelight_max_s = 60.0  # előrevilágítás max hossza
+# Max fényerő napszakonként (pl. éjjel tompább):
+level_caps = { ejjel = 30 }
+
+# Napszakok, fix határokkal, az első 0:00-kor kezdődik.
+[dayparts]
+daypart_drift = 0.0  # csúszás órában (0 = fix)
+weekend_days = [5, 6]         # szombat, vasárnap
+bands = [
+    { name = "ejjel", start_hour = 0.0 },
+    { name = "reggel", start_hour = 6.0 },
+    { name = "nappal", start_hour = 10.0 },
+    { name = "este", start_hour = 18.0 },
+]
+
+[[rooms]]
+id = "furdo"
+name = "Fürdő"
+neighbors = ["folyoso"]
+desired_lux = 180.0
+ambient_lux = 18.0
+led_max_lux = 220.0
+off_delay_s = 8.0
+
+[[rooms]]
+id = "folyoso"
+name = "Folyosó"
+neighbors = ["furdo", "dolgozo"]
+desired_lux = 150.0
+ambient_lux = 12.0
+led_max_lux = 200.0
+off_delay_s = 8.0
+
+[[rooms]]
+id = "dolgozo"
+name = "Dolgozószoba"
+neighbors = ["folyoso"]
+desired_lux = 300.0
+ambient_lux = 55.0
+led_max_lux = 320.0
+off_delay_s = 15.0

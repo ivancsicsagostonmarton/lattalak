@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+build/
+dist/
+
+# Mérési adatbázis
+data/*.db
+
+# ESP32 firmware titkok
+node/firmware/esp32_c3_room_node/secrets.h
+.DS_Store
+.experiment-checkpoint/

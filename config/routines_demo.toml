@@ -1,0 +1,44 @@
+# Demó profil: bármikor indítva rögtön van mozgás.
+#
+# loop_from_start = true, így az időpont nem számít, az egy rutin az indulástól
+# ismétlődik. A lakó bejön, körbejárja a lakást, kimegy, és újra. Minden szobában
+# annyit áll, hogy felkapcsoljon.
+
+[simulation]
+tick_s = 1.0
+seed = 20260321
+days = 1
+loop_from_start = true  # ettől ismétlődik, időponttól függetlenül
+pir_active_motion_prob = 0.55
+pir_false_positive_rate = 0.00005
+radar_false_positive_rate = 0.0001
+radar_false_negative_rate = 0.01
+lux_noise_stddev = 4.0
+crossing_gap_ms = 400
+
+[[occupants]]
+id = "lako-1"
+
+# Egy rutin: bejön és körbejár. A start_hour/dayparts/daytypes itt nem számít.
+[[occupants.routines]]
+id = "demo-korbejaras"
+dayparts = []
+daytypes = []
+start_hour = 0.0
+steps = [
+    { at_s = 0,    room = "outside" },  # kintről indul
+    { at_s = 10,   room = "eloszoba" },
+    { at_s = 40,   room = "folyoso" },
+    { at_s = 70,   room = "furdo" },
+    { at_s = 110,  room = "folyoso" },
+    { at_s = 130,  room = "nappali" },
+    { at_s = 160,  room = "konyha" },
+    { at_s = 200,  room = "nappali" },
+    { at_s = 220,  room = "folyoso" },
+    { at_s = 250,  room = "halo" },
+    { at_s = 290,  room = "folyoso" },
+    { at_s = 310,  room = "dolgozo" },
+    { at_s = 360,  room = "folyoso" },
+    { at_s = 380,  room = "eloszoba" },
+    { at_s = 400,  room = "outside" },  # kimegy, aztán újra
+]

@@ -1,0 +1,170 @@
+# Lakóprofil a szimulátorhoz (simulation_large.toml).
+#
+# Lakónként több rutin. Egy rutin szobák sorban (at_s 0-tól nő), napszakhoz és
+# naptípushoz kötve, start_hour-kor indul.
+#
+# Egymás utáni szobák szomszédosak legyenek:
+#   eloszoba-folyoso, folyoso-{nappali,furdo,halo,dolgozo},
+#   nappali-konyha, halo-gardrob
+# OUTSIDE (kint) a rutin elején/végén lehet.
+
+[simulation]
+tick_s = 1.0
+seed = 20260321
+days = 1  # rövid próba, egy nap
+pir_active_motion_prob = 0.55  # PIR esélye, ha bent van
+# Téves jelek esélye tickenként (1 s).
+pir_false_positive_rate = 0.00005
+radar_false_positive_rate = 0.0001
+radar_false_negative_rate = 0.01  # 1%-ban nem jelez a radar
+lux_noise_stddev = 4.0
+crossing_gap_ms = 400  # átlagos idő két oldal közt
+# Napi szórás (seedből, ismételhető): kezdés, tartózkodás, néha kimarad egy rutin.
+schedule_jitter_min = 18.0  # kezdés szórása (± perc)
+dwell_jitter_frac = 0.25  # tartózkodás szórása (±25%)
+skip_prob = 0.05  # kihagyás esélye (5%)
+
+# --- 1. lakó ---
+# Dolgozó ember: hét közben reggel előszoba -> fürdő -> konyha -> dolgozó, este haza.
+
+[[occupants]]
+id = "lako-1"
+
+# Reggeli rutin hétköznap: felkelés a hálóból, mosdó, konyha (reggeli), dolgozó.
+[[occupants.routines]]
+id = "lako1-reggel-hetkoznap"
+dayparts = ["reggel"]
+daytypes = ["weekday"]
+start_hour = 6.5
+steps = [
+    { at_s = 0,    room = "halo" },
+    { at_s = 60,   room = "folyoso" },
+    { at_s = 75,   room = "furdo" },
+    { at_s = 480,  room = "folyoso" },
+    { at_s = 495,  room = "nappali" },
+    { at_s = 510,  room = "konyha" },
+    { at_s = 1200, room = "nappali" },
+    { at_s = 1215, room = "folyoso" },
+    { at_s = 1230, room = "dolgozo" },
+]
+
+# Hazaérkezés hétköznap este: kint -> előszoba -> folyosó -> fürdő (kézmosás) -> nappali.
+[[occupants.routines]]
+id = "lako1-hazaerkezes-este"
+dayparts = ["este"]
+daytypes = ["weekday"]
+start_hour = 18.0
+steps = [
+    { at_s = 0,    room = "outside" },
+    { at_s = 5,    room = "eloszoba" },
+    { at_s = 30,   room = "folyoso" },
+    { at_s = 45,   room = "furdo" },
+    { at_s = 120,  room = "folyoso" },
+    { at_s = 135,  room = "nappali" },
+    { at_s = 1800, room = "konyha" },
+    { at_s = 3600, room = "nappali" },
+]
+
+# Esti lefekvés hétköznap: nappali -> fürdő -> háló, majd a hálóban marad (alvás).
+[[occupants.routines]]
+id = "lako1-lefekves-ejjel"
+daytypes = ["weekday"]
+start_hour = 22.5
+linger = true  # alvás, a hálóban marad
+steps = [
+    { at_s = 0,   room = "nappali" },
+    { at_s = 15,  room = "folyoso" },
+    { at_s = 30,  room = "furdo" },
+    { at_s = 300, room = "folyoso" },
+    { at_s = 315, room = "halo" },
+]
+
+# Hétvégi lassú reggel: háló -> fürdő -> konyha, hosszabb nappali.
+[[occupants.routines]]
+id = "lako1-reggel-hetvege"
+dayparts = ["reggel", "nappal"]
+daytypes = ["weekend"]
+start_hour = 8.5
+steps = [
+    { at_s = 0,    room = "halo" },
+    { at_s = 90,   room = "folyoso" },
+    { at_s = 105,  room = "furdo" },
+    { at_s = 600,  room = "folyoso" },
+    { at_s = 615,  room = "nappali" },
+    { at_s = 630,  room = "konyha" },
+    { at_s = 2400, room = "nappali" },
+]
+
+# --- 2. lakó ---
+# Otthon dolgozó: a dolgozó és a konyha közt ingázik, mosdó-kör napközben.
+
+[[occupants]]
+id = "lako-2"
+
+# Reggel hétköznap: háló -> fürdő -> konyha -> dolgozó (otthoni munka).
+[[occupants.routines]]
+id = "lako2-reggel-hetkoznap"
+dayparts = ["reggel"]
+daytypes = ["weekday"]
+start_hour = 7.0
+steps = [
+    { at_s = 0,    room = "halo" },
+    { at_s = 60,   room = "folyoso" },
+    { at_s = 75,   room = "furdo" },
+    { at_s = 420,  room = "folyoso" },
+    { at_s = 435,  room = "nappali" },
+    { at_s = 450,  room = "konyha" },
+    { at_s = 900,  room = "nappali" },
+    { at_s = 915,  room = "folyoso" },
+    { at_s = 930,  room = "dolgozo" },
+]
+
+# Napközbeni mosdó-kör: dolgozó -> fürdő -> vissza a dolgozóba (rövid, ismétlődő minta).
+[[occupants.routines]]
+id = "lako2-mosdo-kor-nappal"
+dayparts = ["nappal"]
+daytypes = ["weekday"]
+start_hour = 12.0
+steps = [
+    { at_s = 0,   room = "dolgozo" },
+    { at_s = 15,  room = "folyoso" },
+    { at_s = 30,  room = "furdo" },
+    { at_s = 180, room = "folyoso" },
+    { at_s = 195, room = "nappali" },
+    { at_s = 210, room = "konyha" },
+    { at_s = 900, room = "nappali" },
+    { at_s = 915, room = "folyoso" },
+    { at_s = 930, room = "dolgozo" },
+]
+
+# Este hétköznap: dolgozó -> nappali -> gardrób (átöltözés a hálón át) -> háló (alvás).
+[[occupants.routines]]
+id = "lako2-este-hetkoznap"
+daytypes = ["weekday"]
+start_hour = 19.0
+linger = true  # alvás, a hálóban marad
+steps = [
+    { at_s = 0,    room = "dolgozo" },
+    { at_s = 15,   room = "folyoso" },
+    { at_s = 30,   room = "nappali" },
+    { at_s = 2400, room = "folyoso" },
+    { at_s = 2415, room = "halo" },
+    { at_s = 2430, room = "gardrob" },
+    { at_s = 2700, room = "halo" },
+]
+
+# Hétvége: hosszú nappali/konyha, gardrób-kör.
+[[occupants.routines]]
+id = "lako2-hetvege-nappal"
+dayparts = ["nappal", "este"]
+daytypes = ["weekend"]
+start_hour = 10.0
+steps = [
+    { at_s = 0,     room = "halo" },
+    { at_s = 30,    room = "gardrob" },
+    { at_s = 300,   room = "halo" },
+    { at_s = 315,   room = "folyoso" },
+    { at_s = 330,   room = "nappali" },
+    { at_s = 345,   room = "konyha" },
+    { at_s = 3600,  room = "nappali" },
+]
